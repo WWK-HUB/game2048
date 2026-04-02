@@ -1,48 +1,91 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2048 Game</title>
+  <title>2048 自定义图片版</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main class="app">
-    <section class="panel">
-      <div class="panel-top">
-        <div>
+    <section class="panel" data-mode="4">
+      <header class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">数字合成小游戏</p>
           <h1>2048</h1>
-          <p class="subtitle">Use the arrow keys to merge tiles and reach 2048.</p>
+          <p class="subtitle">电脑使用方向键，手机在棋盘上滑动。你还可以为不同数字块换上自己喜欢的图片背景。</p>
         </div>
-        <button id="restart-btn" class="btn" type="button">Restart</button>
+
+        <div class="hero-actions">
+          <button id="mode-toggle-btn" class="mode-toggle-btn" type="button">当前地图：4×4（点击切换）</button>
+          <button id="restart-btn" class="btn" type="button">重新开始</button>
+        </div>
+      </header>
+
+      <div class="status-strip">
+        <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
+        <p class="status-chip">目标：挑战更高分数</p>
       </div>
 
       <div class="stats">
         <div class="stat-card">
-          <span class="stat-label">Score</span>
+          <span class="stat-label">当前分数</span>
           <strong id="score">0</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Goal</span>
-          <strong>2048</strong>
+          <span id="best-label" class="stat-label">4×4 最高分</span>
+          <strong id="best-score">0</strong>
         </div>
       </div>
 
+      <section class="customizer" aria-label="自定义数字块背景">
+        <div class="customizer-head">
+          <div>
+            <p class="section-label">趣味设置</p>
+            <h2>自定义数字块背景</h2>
+            <p class="customizer-tip">上传图片后会自动从中心裁切成 1:1 正方形，仅替换当前选中的数字块背景。</p>
+          </div>
+          <div id="customizer-status" class="customizer-status">当前数字块使用默认背景</div>
+        </div>
+
+        <div class="customizer-grid">
+          <label class="field">
+            <span>选择数字块</span>
+            <select id="tile-value-select"></select>
+          </label>
+
+          <div class="field upload-field">
+            <span>上传图片</span>
+            <label for="tile-image-input" class="upload-btn">选择图片</label>
+            <input id="tile-image-input" type="file" accept="image/*">
+          </div>
+
+          <div class="preview-card">
+            <span>裁切预览</span>
+            <div id="image-preview" class="image-preview">
+              <div class="image-preview-placeholder">尚未选择图片</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="customizer-actions">
+          <button id="apply-image-btn" class="btn" type="button" disabled>应用背景</button>
+          <button id="reset-image-btn" class="ghost-btn" type="button">恢复默认</button>
+        </div>
+      </section>
+
       <div class="board-wrap">
-        <div id="board" class="board" aria-label="2048 game board"></div>
+        <div id="board" class="board" data-size="4" aria-label="2048 游戏棋盘"></div>
         <div id="message-overlay" class="message-overlay hidden" aria-live="polite">
           <div class="message-card">
             <h2 id="message-title"></h2>
             <p id="message-text"></p>
-            <div class="message-actions">
-              <button id="continue-btn" class="btn secondary hidden" type="button">Keep Playing</button>
-              <button id="overlay-restart-btn" class="btn" type="button">Play Again</button>
-            </div>
+            <button id="overlay-restart-btn" class="btn" type="button">再来一局</button>
           </div>
         </div>
       </div>
 
-      <p class="tips">A new tile appears after each move. The game ends when no move is possible.</p>
+      <p class="tips">提示：只有有效移动后才会生成新数字块。棋盘已满且无法继续移动时，本局结束。自定义背景会自动保存在当前浏览器中。</p>
     </section>
   </main>
 
