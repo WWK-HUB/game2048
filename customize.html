@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="为 2048 的数字块上传和裁切图片背景。">
+  <title>2048 背景工坊</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/customize.css">
+</head>
+<body class="page page-customize">
+  <div class="page-glow page-glow-left" aria-hidden="true"></div>
+  <div class="page-glow page-glow-right" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <section class="panel panel-customize">
+      <header class="page-head">
+        <div class="page-copy">
+          <p class="eyebrow">BLUE TILE STUDIO</p>
+          <h1>自定义背景工坊</h1>
+          <p class="subtitle">
+            选择数字块后上传图片，拖拽位置并缩放裁切。系统会在保存前做格式与大小校验，避免异常图片影响页面。
+          </p>
+        </div>
+
+        <div class="page-actions">
+          <button id="clear-all-btn" class="ghost-btn" type="button">清空全部背景</button>
+          <a class="btn link-btn" href="index.html">返回游戏</a>
+        </div>
+      </header>
+
+      <section class="editor-card" aria-label="背景编辑器">
+        <div class="editor-top">
+          <label class="field">
+            <span>选择数字块</span>
+            <select id="tile-value-select" aria-label="选择数字块"></select>
+          </label>
+
+          <div class="field upload-field">
+            <span>上传图片</span>
+            <label for="tile-image-input" class="upload-btn">选择图片</label>
+            <input id="tile-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          </div>
+
+          <label class="field zoom-field">
+            <span>缩放图片</span>
+            <input id="zoom-range" type="range" min="100" max="320" step="1" value="100">
+            <strong id="zoom-value">100%</strong>
+          </label>
+        </div>
+
+        <div class="editor-body">
+          <div class="crop-panel">
+            <div class="section-head">
+              <h2>手动裁切</h2>
+              <p>在下方区域拖拽图片位置，用滑块调整缩放比例。</p>
+            </div>
+
+            <div id="crop-stage" class="crop-stage" aria-label="图片裁切区域">
+              <div id="crop-placeholder" class="crop-placeholder">选择图片后，可在这里拖拽并调整构图</div>
+              <img id="crop-image" class="crop-image hidden" alt="待裁切图片" draggable="false">
+              <div class="crop-frame"></div>
+            </div>
+          </div>
+
+          <aside class="preview-panel">
+            <div class="preview-card">
+              <div class="section-head">
+                <h2>实时预览</h2>
+                <p id="current-target">当前编辑：2 号数字块</p>
+              </div>
+
+              <div class="preview-box">
+                <canvas id="preview-canvas" width="320" height="320"></canvas>
+                <div id="preview-placeholder" class="preview-placeholder">上传图片后，这里会显示裁切结果</div>
+              </div>
+            </div>
+
+            <div id="customizer-status" class="status-card">当前数字块使用默认背景。</div>
+          </aside>
+        </div>
+
+        <div class="editor-actions">
+          <button id="apply-image-btn" class="btn" type="button" disabled>应用替换</button>
+          <button id="reset-image-btn" class="ghost-btn" type="button">恢复当前默认</button>
+        </div>
+      </section>
+
+      <section class="tips-panel" aria-label="使用说明">
+        <article class="tip-card">
+          <h2>安全校验</h2>
+          <p>仅支持 PNG、JPEG、WebP、GIF，且会限制上传大小，避免异常文件进入本地存储。</p>
+        </article>
+        <article class="tip-card">
+          <h2>本地保存</h2>
+          <p>你的背景设置会保存在当前浏览器的本地存储中，刷新页面或返回游戏后仍会保留。</p>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script src="assets/js/shared.js" defer></script>
+  <script src="assets/js/customize.js" defer></script>
+</body>
+</html>

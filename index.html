@@ -3,92 +3,96 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2048 自定义图片版</title>
-  <link rel="stylesheet" href="style.css">
+  <meta name="description" content="蓝白风格的 2048 合成小游戏，支持 4x4 / 8x8 模式和自定义数字块背景。">
+  <title>2048 蓝境合成</title>
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/game.css">
 </head>
-<body>
-  <main class="app">
-    <section class="panel" data-mode="4">
+<body class="page page-game">
+  <div class="page-glow page-glow-left" aria-hidden="true"></div>
+  <div class="page-glow page-glow-right" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <section class="panel panel-game" data-mode="4">
       <header class="hero">
         <div class="hero-copy">
-          <p class="eyebrow">数字合成小游戏</p>
-          <h1>2048</h1>
-          <p class="subtitle">电脑使用方向键，手机在棋盘上滑动。你还可以为不同数字块换上自己喜欢的图片背景。</p>
+          <p class="eyebrow">BLUE GRID EXPERIENCE</p>
+          <h1>2048 蓝境合成</h1>
+          <p class="subtitle">
+            在干净、明亮的蓝白界面中完成数字合成。桌面端可使用方向键，移动端可在棋盘上滑动操作。
+          </p>
         </div>
 
-        <div class="hero-actions">
-          <button id="mode-toggle-btn" class="mode-toggle-btn" type="button">当前地图：4×4（点击切换）</button>
-          <button id="restart-btn" class="btn" type="button">重新开始</button>
+        <div class="hero-side">
+          <div class="hero-note">
+            <span class="hero-note-label">今日目标</span>
+            <strong>稳定合成，更高分数</strong>
+          </div>
+          <a class="ghost-btn link-btn" href="customize.html">自定义数字块背景</a>
         </div>
       </header>
 
-      <div class="status-strip">
-        <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
-        <p class="status-chip">目标：挑战更高分数</p>
-      </div>
-
-      <div class="stats">
-        <div class="stat-card">
-          <span class="stat-label">当前分数</span>
-          <strong id="score">0</strong>
-        </div>
-        <div class="stat-card">
-          <span id="best-label" class="stat-label">4×4 最高分</span>
-          <strong id="best-score">0</strong>
-        </div>
-      </div>
-
-      <section class="customizer" aria-label="自定义数字块背景">
-        <div class="customizer-head">
-          <div>
-            <p class="section-label">趣味设置</p>
-            <h2>自定义数字块背景</h2>
-            <p class="customizer-tip">上传图片后会自动从中心裁切成 1:1 正方形，仅替换当前选中的数字块背景。</p>
-          </div>
-          <div id="customizer-status" class="customizer-status">当前数字块使用默认背景</div>
-        </div>
-
-        <div class="customizer-grid">
-          <label class="field">
-            <span>选择数字块</span>
-            <select id="tile-value-select"></select>
-          </label>
-
-          <div class="field upload-field">
-            <span>上传图片</span>
-            <label for="tile-image-input" class="upload-btn">选择图片</label>
-            <input id="tile-image-input" type="file" accept="image/*">
+      <section class="game-shell" aria-label="2048 游戏面板">
+        <div class="control-row">
+          <div class="score-group">
+            <div class="stat-card">
+              <span class="stat-label">当前分数</span>
+              <strong id="score">0</strong>
+            </div>
+            <div class="stat-card">
+              <span id="best-label" class="stat-label">4×4 最高分</span>
+              <strong id="best-score">0</strong>
+            </div>
           </div>
 
-          <div class="preview-card">
-            <span>裁切预览</span>
-            <div id="image-preview" class="image-preview">
-              <div class="image-preview-placeholder">尚未选择图片</div>
+          <div class="control-actions">
+            <button id="mode-toggle-btn" class="mode-toggle-btn" type="button">当前地图：4×4（点击切换）</button>
+            <button id="restart-btn" class="btn" type="button">重新开始</button>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
+          <p class="status-chip">规则：每次移动仅在有效位移后生成新数字块</p>
+        </div>
+
+        <div class="board-wrap">
+          <div id="board" class="board" data-size="4" aria-label="2048 游戏棋盘"></div>
+
+          <div
+            id="message-overlay"
+            class="message-overlay hidden"
+            aria-live="polite"
+            aria-hidden="true"
+          >
+            <div class="message-card">
+              <p class="message-badge">本局状态</p>
+              <h2 id="message-title">游戏结束</h2>
+              <p id="message-text">别灰心，再来一次刷新纪录。</p>
+              <button id="overlay-restart-btn" class="btn" type="button">再来一局</button>
             </div>
           </div>
         </div>
-
-        <div class="customizer-actions">
-          <button id="apply-image-btn" class="btn" type="button" disabled>应用背景</button>
-          <button id="reset-image-btn" class="ghost-btn" type="button">恢复默认</button>
-        </div>
       </section>
 
-      <div class="board-wrap">
-        <div id="board" class="board" data-size="4" aria-label="2048 游戏棋盘"></div>
-        <div id="message-overlay" class="message-overlay hidden" aria-live="polite">
-          <div class="message-card">
-            <h2 id="message-title"></h2>
-            <p id="message-text"></p>
-            <button id="overlay-restart-btn" class="btn" type="button">再来一局</button>
-          </div>
-        </div>
-      </div>
-
-      <p class="tips">提示：只有有效移动后才会生成新数字块。棋盘已满且无法继续移动时，本局结束。自定义背景会自动保存在当前浏览器中。</p>
+      <section class="support-panel" aria-label="游戏说明">
+        <article class="support-card">
+          <h2>操作提示</h2>
+          <p>每个数字块在一次移动中只会合并一次。优先保证角落稳定，再逐步累积更大的数字。</p>
+        </article>
+        <article class="support-card">
+          <h2>模式切换</h2>
+          <p>支持 4×4 标准棋盘和 8×8 挑战棋盘，两个模式的最高分会分别保存在本地。</p>
+        </article>
+        <article class="support-card">
+          <h2>背景自定义</h2>
+          <p>你可以给不同数字块上传自己的图片背景。系统会自动裁切，并在游戏页立即生效。</p>
+        </article>
+      </section>
     </section>
   </main>
 
-  <script src="script.js"></script>
+  <script src="assets/js/shared.js" defer></script>
+  <script src="assets/js/game.js" defer></script>
 </body>
 </html>
