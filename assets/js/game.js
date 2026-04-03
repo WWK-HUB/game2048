@@ -13,10 +13,12 @@
     isSafeImageDataUrl
   } = shared;
 
-  const boardElement = document.getElementById("board");
   const bodyElement = document.body;
   const panelElement = document.querySelector(".panel-game");
+  const boardElement = document.getElementById("board");
+  const scoreCardElement = document.getElementById("score-card");
   const scoreElement = document.getElementById("score");
+  const bestScoreCardElement = document.getElementById("best-score-card");
   const bestScoreElement = document.getElementById("best-score");
   const bestLabelElement = document.getElementById("best-label");
   const modeStatusElement = document.getElementById("mode-status");
@@ -28,11 +30,15 @@
   const messageOverlay = document.getElementById("message-overlay");
   const messageTitle = document.getElementById("message-title");
   const messageText = document.getElementById("message-text");
+  const catEyeElements = Array.from(document.querySelectorAll(".cat-eye"));
 
   if (
-    !boardElement ||
+    !bodyElement ||
     !panelElement ||
+    !boardElement ||
+    !scoreCardElement ||
     !scoreElement ||
+    !bestScoreCardElement ||
     !bestScoreElement ||
     !bestLabelElement ||
     !modeStatusElement ||
@@ -71,6 +77,7 @@
   let touchStartY = 0;
   let isTouchTracking = false;
   let screenLocked = false;
+  let catBlinkTimerId = null;
   let bestScores = {
     "4": loadBestScore("4"),
     "8": loadBestScore("8")
@@ -109,6 +116,16 @@
       isNew: false,
       justMerged: false
     };
+  }
+
+  function pulseCard(cardElement) {
+    if (!cardElement) {
+      return;
+    }
+
+    cardElement.classList.remove("is-bumping");
+    void cardElement.offsetWidth;
+    cardElement.classList.add("is-bumping");
   }
 
   function updateModeUI() {
@@ -153,11 +170,15 @@
   }
 
   function updateBestScore() {
-    if (score > (bestScores[currentModeKey] || 0)) {
+    const previousBestScore = bestScores[currentModeKey] || 0;
+
+    if (score > previousBestScore) {
       bestScores[currentModeKey] = score;
       saveBestScore(currentModeKey, score);
+      pulseCard(bestScoreCardElement);
     }
 
+    pulseCard(scoreCardElement);
     updateScoreUI();
   }
 
@@ -690,6 +711,29 @@
     touchStartY = 0;
   }
 
+  function blinkCatEyes() {
+    if (catEyeElements.length === 0) {
+      return;
+    }
+
+    catEyeElements.forEach((eyeElement) => eyeElement.classList.add("is-blinking"));
+
+    window.setTimeout(() => {
+      catEyeElements.forEach((eyeElement) => eyeElement.classList.remove("is-blinking"));
+    }, 180);
+  }
+
+  function scheduleNextCatBlink() {
+    if (catBlinkTimerId !== null) {
+      clearTimeout(catBlinkTimerId);
+    }
+
+    catBlinkTimerId = window.setTimeout(() => {
+      blinkCatEyes();
+      scheduleNextCatBlink();
+    }, 2400 + Math.random() * 2600);
+  }
+
   document.addEventListener("keydown", (event) => {
     const keyMap = {
       ArrowLeft: "left",
@@ -723,7 +767,7 @@
       return;
     }
 
-    if (isTouchTracking) {
+    if (isTouchTracking && event.cancelable) {
       event.preventDefault();
     }
   }, { passive: false });
@@ -797,4 +841,5 @@
   updateScreenLockUI();
   updateModeUI();
   startGame();
+  scheduleNextCatBlink();
 })();

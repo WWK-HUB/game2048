@@ -3,62 +3,139 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="蓝白风格的 2048 合成小游戏，支持 4x4 / 8x8 模式和自定义数字块背景。">
+  <meta
+    name="description"
+    content="蓝白色系、可爱治愈风格的 2048 网页小游戏，支持 4x4 / 8x8 模式、屏幕锁定和数字块背景自定义。"
+  >
   <title>2048 蓝境合成</title>
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/game.css">
 </head>
 <body class="page page-game">
-  <div class="page-glow page-glow-left" aria-hidden="true"></div>
-  <div class="page-glow page-glow-right" aria-hidden="true"></div>
+  <div class="decoration-layer" aria-hidden="true">
+    <div class="floating-star star-a"></div>
+    <div class="floating-star star-b"></div>
+    <div class="floating-star star-c"></div>
+    <div class="outline-star outline-star-a"></div>
+    <div class="outline-star outline-star-b"></div>
+    <div class="floating-heart heart-a"></div>
+    <div class="floating-heart heart-b"></div>
+    <div class="floating-note note-a"></div>
+    <div class="floating-note note-b"></div>
+    <div class="paw-print paw-a"></div>
+    <div class="paw-print paw-b"></div>
+  </div>
 
   <main class="app-shell">
-    <section class="panel panel-game" data-mode="4">
-      <header class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">BLUE GRID EXPERIENCE</p>
-          <h1>2048 蓝境合成</h1>
-          <p class="subtitle">
-            在干净、明亮的蓝白界面中完成数字合成。桌面端可使用方向键，移动端可在棋盘上滑动操作。
-          </p>
+    <section class="mobile-frame panel panel-game" data-mode="4">
+      <header class="top-hero">
+        <div class="hero-badge-wrap">
+          <p class="eyebrow">HEALING PUZZLE DAY</p>
+          <span class="hero-pill">轻松一点，慢慢合成</span>
         </div>
 
-        <div class="hero-side">
-          <div class="hero-note">
-            <span class="hero-note-label">今日目标</span>
-            <strong>稳定合成，更高分数</strong>
+        <div class="hero-brand">
+          <div class="hero-mascot hero-mascot-left" aria-hidden="true">
+            <span class="mascot-ear mascot-ear-left"></span>
+            <span class="mascot-ear mascot-ear-right"></span>
+            <span class="cat-eye cat-eye-left"></span>
+            <span class="cat-eye cat-eye-right"></span>
+            <span class="mascot-nose"></span>
+            <span class="mascot-mouth"></span>
+            <span class="mascot-paw mascot-paw-left"></span>
+            <span class="mascot-paw mascot-paw-right"></span>
+            <span class="mascot-tail"></span>
           </div>
-          <a class="ghost-btn link-btn" href="customize.html">自定义数字块背景</a>
+
+          <div class="hero-copy">
+            <div class="hero-title-row">
+              <span class="title-spark spark-left"></span>
+              <h1>2048</h1>
+              <span class="title-spark spark-right"></span>
+            </div>
+            <p class="hero-tagline">合并相同的数字，挑战 2048。</p>
+            <p class="subtitle">
+              柔和蓝白风格的数字合成小游戏。手机端可滑动，电脑端可使用方向键，轻轻松松刷新你的纪录。
+            </p>
+          </div>
+
+          <div class="hero-mascot hero-mascot-right" aria-hidden="true">
+            <span class="mascot-ear mascot-ear-left"></span>
+            <span class="mascot-ear mascot-ear-right"></span>
+            <span class="cat-eye cat-eye-left"></span>
+            <span class="cat-eye cat-eye-right"></span>
+            <span class="mascot-nose"></span>
+            <span class="mascot-mouth"></span>
+            <span class="mascot-paw mascot-paw-left"></span>
+            <span class="mascot-paw mascot-paw-right"></span>
+            <span class="mascot-tail"></span>
+          </div>
+        </div>
+
+        <div class="hero-meta">
+          <div class="hero-character-card">
+            <span class="hero-character-label">今日陪玩</span>
+            <strong>团子猫</strong>
+            <p>把大数字留在角落，节奏会更稳。</p>
+          </div>
+
+          <div class="hero-tip-card">
+            <span class="hero-tip-icon">✦</span>
+            <div>
+              <strong>今日目标</strong>
+              <p>稳定合成，轻松挑战更高分。</p>
+            </div>
+          </div>
         </div>
       </header>
 
-      <section class="game-shell" aria-label="2048 游戏面板">
-        <div class="control-row">
-          <div class="score-group">
-            <div class="stat-card">
-              <span class="stat-label">当前分数</span>
-              <strong id="score">0</strong>
-            </div>
-            <div class="stat-card">
-              <span id="best-label" class="stat-label">4×4 最高分</span>
-              <strong id="best-score">0</strong>
-            </div>
+      <section class="score-strip" aria-label="分数信息">
+        <article id="score-card" class="score-card score-card-primary">
+          <span class="stat-label">分数</span>
+          <strong id="score">0</strong>
+        </article>
+
+        <article id="best-score-card" class="score-card score-card-secondary">
+          <span id="best-label" class="stat-label">4×4 最高分</span>
+          <strong id="best-score">0</strong>
+        </article>
+
+        <button
+          id="restart-btn"
+          class="quick-icon-card"
+          type="button"
+          aria-label="重新开始游戏"
+        >
+          <span class="quick-icon-mark">↻</span>
+          <span class="quick-icon-text">重新开始</span>
+        </button>
+      </section>
+
+      <section class="primary-actions" aria-label="主要操作">
+        <button id="mode-toggle-btn" class="mode-toggle-btn action-pill action-pill-wide" type="button">
+          当前地图：4×4（点击切换）
+        </button>
+        <div class="goal-card" aria-label="当前目标">
+          <span class="goal-card-label">目标</span>
+          <strong>挑战 2048</strong>
+        </div>
+      </section>
+
+      <section class="board-card" aria-label="游戏棋盘区域">
+        <div class="board-card-head">
+          <div class="board-head-copy">
+            <p class="board-caption">主舞台</p>
+            <h2>把数字块合成到更高分</h2>
           </div>
 
-          <div class="control-actions">
-            <button id="mode-toggle-btn" class="mode-toggle-btn" type="button">当前地图：4×4（点击切换）</button>
-            <button id="screen-lock-btn" class="ghost-btn screen-lock-btn" type="button" aria-pressed="false">屏幕锁定：关</button>
-            <button id="restart-btn" class="btn" type="button">重新开始</button>
+          <div class="board-head-status">
+            <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
+            <p id="screen-lock-status" class="status-chip status-chip-secondary">当前仅棋盘区域支持滑动控制</p>
           </div>
         </div>
 
-        <div class="status-strip">
-          <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
-          <p id="screen-lock-status" class="status-chip status-chip-secondary">当前仅棋盘区域支持滑动控制</p>
-          <p class="status-chip">规则：每次移动仅在有效位移后生成新数字块</p>
-        </div>
-
-        <div class="board-wrap">
+        <div class="board-shell">
+          <div class="board-glow" aria-hidden="true"></div>
           <div id="board" class="board" data-size="4" aria-label="2048 游戏棋盘"></div>
 
           <div
@@ -71,26 +148,62 @@
               <p class="message-badge">本局状态</p>
               <h2 id="message-title">游戏结束</h2>
               <p id="message-text">别灰心，再来一次刷新纪录。</p>
-              <button id="overlay-restart-btn" class="btn" type="button">再来一局</button>
+              <button id="overlay-restart-btn" class="btn action-btn action-btn-primary" type="button">再来一局</button>
             </div>
           </div>
         </div>
       </section>
 
-      <section class="support-panel" aria-label="游戏说明">
-        <article class="support-card">
-          <h2>操作提示</h2>
-          <p>每个数字块在一次移动中只会合并一次。优先保证角落稳定，再逐步累积更大的数字。</p>
-        </article>
-        <article class="support-card">
-          <h2>模式切换</h2>
-          <p>支持 4×4 标准棋盘和 8×8 挑战棋盘，两个模式的最高分会分别保存在本地。</p>
-        </article>
-        <article class="support-card">
-          <h2>背景自定义</h2>
-          <p>你可以给不同数字块上传自己的图片背景。系统会自动裁切，并在游戏页立即生效。</p>
+      <section class="utility-panel" aria-label="辅助功能">
+        <article class="utility-card utility-card-actions">
+          <div class="section-head">
+            <h2>功能面板</h2>
+            <p>常用控制放上方，次级功能放在这里，页面更接近休闲手游布局。</p>
+          </div>
+
+          <div class="utility-actions">
+            <button
+              id="screen-lock-btn"
+              class="ghost-btn screen-lock-btn action-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              屏幕锁定：关
+            </button>
+            <a class="ghost-btn link-btn action-btn" href="customize.html">背景设置</a>
+          </div>
         </article>
       </section>
+
+      <section class="how-to-card" aria-label="玩法说明">
+        <h2>如何游戏</h2>
+        <p>使用方向键或滑动控制方块，相同数字的方块会合并。</p>
+        <p>目标是创造出 2048 这个数字，并尝试刷新你的最高分。</p>
+      </section>
+
+      <footer class="page-footer" aria-label="页面底部装饰">
+        <div class="footer-mascot footer-mascot-left" aria-hidden="true">
+          <span class="mascot-ear mascot-ear-left"></span>
+          <span class="mascot-ear mascot-ear-right"></span>
+          <span class="cat-eye cat-eye-left"></span>
+          <span class="cat-eye cat-eye-right"></span>
+          <span class="mascot-nose"></span>
+          <span class="mascot-mouth"></span>
+          <span class="mascot-tail"></span>
+        </div>
+
+        <p class="footer-copy">Made with love for the gentle blue 2048 world.</p>
+
+        <div class="footer-mascot footer-mascot-right" aria-hidden="true">
+          <span class="mascot-ear mascot-ear-left"></span>
+          <span class="mascot-ear mascot-ear-right"></span>
+          <span class="cat-eye cat-eye-left"></span>
+          <span class="cat-eye cat-eye-right"></span>
+          <span class="mascot-nose"></span>
+          <span class="mascot-mouth"></span>
+          <span class="mascot-tail"></span>
+        </div>
+      </footer>
     </section>
   </main>
 
