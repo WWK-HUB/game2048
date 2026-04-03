@@ -14,12 +14,15 @@
   } = shared;
 
   const boardElement = document.getElementById("board");
+  const bodyElement = document.body;
   const panelElement = document.querySelector(".panel-game");
   const scoreElement = document.getElementById("score");
   const bestScoreElement = document.getElementById("best-score");
   const bestLabelElement = document.getElementById("best-label");
   const modeStatusElement = document.getElementById("mode-status");
   const modeToggleButton = document.getElementById("mode-toggle-btn");
+  const screenLockButton = document.getElementById("screen-lock-btn");
+  const screenLockStatusElement = document.getElementById("screen-lock-status");
   const restartButton = document.getElementById("restart-btn");
   const overlayRestartButton = document.getElementById("overlay-restart-btn");
   const messageOverlay = document.getElementById("message-overlay");
@@ -34,6 +37,8 @@
     !bestLabelElement ||
     !modeStatusElement ||
     !modeToggleButton ||
+    !screenLockButton ||
+    !screenLockStatusElement ||
     !restartButton ||
     !overlayRestartButton ||
     !messageOverlay ||
@@ -55,6 +60,7 @@
   let tiles = new Map();
   let tileElements = new Map();
   let tileLayerElement = null;
+  let boardCellElements = [];
   let nextTileId = 0;
   let score = 0;
   let gameOver = false;
@@ -64,6 +70,7 @@
   let touchStartX = 0;
   let touchStartY = 0;
   let isTouchTracking = false;
+  let screenLocked = false;
   let bestScores = {
     "4": loadBestScore("4"),
     "8": loadBestScore("8")
@@ -121,6 +128,7 @@
   function buildBoardScaffold() {
     boardElement.innerHTML = "";
     tileElements = new Map();
+    boardCellElements = [];
 
     const background = document.createElement("div");
     background.className = "board-background";
@@ -129,6 +137,7 @@
       const cell = document.createElement("div");
       cell.className = "board-cell";
       background.appendChild(cell);
+      boardCellElements.push(cell);
     }
 
     tileLayerElement = document.createElement("div");
@@ -211,7 +220,11 @@
     syncTileLayer({ playEffects: false });
   }
 
-  function getBoardMetrics() {
+  function roundLayoutValue(value) {
+    return Math.round(value * 1000) / 1000;
+  }
+
+  function getFallbackBoardMetrics() {
     const boardStyles = window.getComputedStyle(boardElement);
     const backgroundStyles = boardElement.firstElementChild
       ? window.getComputedStyle(boardElement.firstElementChild)
@@ -221,21 +234,60 @@
     const innerWidth = boardElement.clientWidth - padding * 2;
     const tileSize = (innerWidth - gap * (boardSize - 1)) / boardSize;
 
-    return { padding, gap, tileSize };
-  }
-
-  function getTileCoordinates(row, col, metrics) {
     return {
-      x: metrics.padding + col * (metrics.tileSize + metrics.gap),
-      y: metrics.padding + row * (metrics.tileSize + metrics.gap)
+      cellMetrics: Array.from({ length: boardSize * boardSize }, (_, index) => {
+        const row = Math.floor(index / boardSize);
+        const col = index % boardSize;
+
+        return {
+          x: roundLayoutValue(padding + col * (tileSize + gap)),
+          y: roundLayoutValue(padding + row * (tileSize + gap)),
+          width: roundLayoutValue(tileSize),
+          height: roundLayoutValue(tileSize)
+        };
+      })
     };
   }
 
+  function getBoardMetrics() {
+    if (boardCellElements.length !== boardSize * boardSize) {
+      return getFallbackBoardMetrics();
+    }
+
+    const boardRect = boardElement.getBoundingClientRect();
+
+    if (boardRect.width === 0 || boardRect.height === 0) {
+      return getFallbackBoardMetrics();
+    }
+
+    return {
+      cellMetrics: boardCellElements.map((cellElement) => {
+        const cellRect = cellElement.getBoundingClientRect();
+
+        return {
+          x: roundLayoutValue(cellRect.left - boardRect.left),
+          y: roundLayoutValue(cellRect.top - boardRect.top),
+          width: roundLayoutValue(cellRect.width),
+          height: roundLayoutValue(cellRect.height)
+        };
+      })
+    };
+  }
+
+  function getCellMetric(row, col, metrics) {
+    return metrics.cellMetrics[row * boardSize + col] || null;
+  }
+
   function applyTilePosition(tileElement, row, col, metrics) {
-    const { x, y } = getTileCoordinates(row, col, metrics);
-    tileElement.style.width = `${metrics.tileSize}px`;
-    tileElement.style.height = `${metrics.tileSize}px`;
-    tileElement.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    const cellMetric = getCellMetric(row, col, metrics);
+
+    if (!cellMetric) {
+      return;
+    }
+
+    tileElement.style.width = `${cellMetric.width}px`;
+    tileElement.style.height = `${cellMetric.height}px`;
+    tileElement.style.transform = `translate3d(${cellMetric.x}px, ${cellMetric.y}px, 0)`;
   }
 
   function getTileClassName(value) {
@@ -532,6 +584,25 @@
     messageOverlay.setAttribute("aria-hidden", "true");
   }
 
+  function updateScreenLockUI() {
+    screenLockButton.textContent = screenLocked ? "屏幕锁定：开" : "屏幕锁定：关";
+    screenLockButton.setAttribute("aria-pressed", screenLocked ? "true" : "false");
+    screenLockStatusElement.textContent = screenLocked
+      ? "已开启全屏滑动控制，当前在页面任意位置滑动都会优先控制游戏"
+      : "当前仅棋盘区域支持滑动控制";
+    bodyElement.classList.toggle("screen-locked", screenLocked);
+  }
+
+  function setScreenLockState(nextValue) {
+    screenLocked = Boolean(nextValue);
+    resetTouchTracking();
+    updateScreenLockUI();
+  }
+
+  function toggleScreenLock() {
+    setScreenLockState(!screenLocked);
+  }
+
   function handleMove(direction) {
     if (
       gameOver ||
@@ -581,6 +652,38 @@
     return deltaY > 0 ? "down" : "up";
   }
 
+  function beginTouchTracking(event) {
+    if (!canAcceptMoveInput() || event.touches.length !== 1) {
+      resetTouchTracking();
+      return false;
+    }
+
+    const touch = event.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    isTouchTracking = true;
+    return true;
+  }
+
+  function finishTouchTracking(event) {
+    if (!isTouchTracking || event.changedTouches.length === 0) {
+      resetTouchTracking();
+      return;
+    }
+
+    const touch = event.changedTouches[0];
+    const direction = getSwipeDirection(
+      touch.clientX - touchStartX,
+      touch.clientY - touchStartY
+    );
+
+    resetTouchTracking();
+
+    if (direction) {
+      handleMove(direction);
+    }
+  }
+
   function resetTouchTracking() {
     isTouchTracking = false;
     touchStartX = 0;
@@ -608,46 +711,68 @@
   });
 
   boardElement.addEventListener("touchstart", (event) => {
-    if (!canAcceptMoveInput() || event.touches.length !== 1) {
-      resetTouchTracking();
+    if (screenLocked) {
       return;
     }
 
-    const touch = event.touches[0];
-    touchStartX = touch.clientX;
-    touchStartY = touch.clientY;
-    isTouchTracking = true;
+    beginTouchTracking(event);
   }, { passive: true });
 
   boardElement.addEventListener("touchmove", (event) => {
+    if (screenLocked) {
+      return;
+    }
+
     if (isTouchTracking) {
       event.preventDefault();
     }
   }, { passive: false });
 
   boardElement.addEventListener("touchend", (event) => {
-    if (!isTouchTracking || event.changedTouches.length === 0) {
-      resetTouchTracking();
+    if (screenLocked) {
       return;
     }
 
-    const touch = event.changedTouches[0];
-    const direction = getSwipeDirection(
-      touch.clientX - touchStartX,
-      touch.clientY - touchStartY
-    );
-
-    resetTouchTracking();
-
-    if (direction) {
-      handleMove(direction);
-    }
+    finishTouchTracking(event);
   }, { passive: true });
 
   boardElement.addEventListener("touchcancel", resetTouchTracking);
   modeToggleButton.addEventListener("click", toggleMode);
+  screenLockButton.addEventListener("click", toggleScreenLock);
   restartButton.addEventListener("click", startGame);
   overlayRestartButton.addEventListener("click", startGame);
+
+  document.addEventListener("touchstart", (event) => {
+    if (!screenLocked) {
+      return;
+    }
+
+    beginTouchTracking(event);
+  }, { passive: true, capture: true });
+
+  document.addEventListener("touchmove", (event) => {
+    if (!screenLocked) {
+      return;
+    }
+
+    if (event.cancelable) {
+      event.preventDefault();
+    }
+  }, { passive: false, capture: true });
+
+  document.addEventListener("touchend", (event) => {
+    if (!screenLocked) {
+      return;
+    }
+
+    finishTouchTracking(event);
+  }, { passive: true, capture: true });
+
+  document.addEventListener("touchcancel", () => {
+    if (screenLocked) {
+      resetTouchTracking();
+    }
+  }, { passive: true, capture: true });
 
   window.addEventListener("resize", () => {
     if (!isAnimating) {
@@ -655,10 +780,21 @@
     }
   });
 
+  if (typeof window.ResizeObserver === "function") {
+    const boardResizeObserver = new window.ResizeObserver(() => {
+      if (!isAnimating) {
+        syncTileLayer({ playEffects: false });
+      }
+    });
+
+    boardResizeObserver.observe(boardElement);
+  }
+
   window.addEventListener("pageshow", () => {
     refreshStoredData();
   });
 
+  updateScreenLockUI();
   updateModeUI();
   startGame();
 })();

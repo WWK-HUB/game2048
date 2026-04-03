@@ -94,6 +94,10 @@
   gap: 10px;
 }
 
+.screen-lock-btn {
+  min-width: 138px;
+}
+
 .status-strip {
   display: flex;
   flex-wrap: wrap;
@@ -110,6 +114,29 @@
   color: var(--primary-strong);
   font-size: 0.93rem;
   font-weight: 700;
+}
+
+.status-chip-secondary {
+  background: rgba(16, 47, 95, 0.08);
+  border-color: rgba(16, 47, 95, 0.12);
+  color: #244673;
+}
+
+.screen-lock-btn[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(180deg, #4d94ff 0%, var(--primary) 100%);
+  border-color: transparent;
+  box-shadow: 0 14px 26px rgba(47, 118, 232, 0.22);
+}
+
+body.screen-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+body.screen-locked .app-shell {
+  overscroll-behavior: none;
 }
 
 .board-wrap {
