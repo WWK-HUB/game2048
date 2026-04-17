@@ -115,10 +115,10 @@
         <button id="mode-toggle-btn" class="mode-toggle-btn action-pill action-pill-wide" type="button">
           当前地图：4×4（点击切换）
         </button>
-        <div class="goal-card" aria-label="当前目标">
-          <span class="goal-card-label">目标</span>
-          <strong>挑战 2048</strong>
-        </div>
+        <button id="game-mode-toggle-btn" class="goal-card goal-card-button" type="button" aria-label="切换游戏模式">
+          <span class="goal-card-label">游戏模式</span>
+          <strong id="game-mode-label">普通模式</strong>
+        </button>
       </section>
 
       <section class="board-card" aria-label="游戏棋盘区域">
@@ -126,11 +126,6 @@
           <div class="board-head-copy">
             <p class="board-caption">主舞台</p>
             <h2>把数字块合成到更高分</h2>
-          </div>
-
-          <div class="board-head-status">
-            <p id="mode-status" class="status-chip">当前模式：4×4 标准模式</p>
-            <p id="screen-lock-status" class="status-chip status-chip-secondary">当前仅棋盘区域支持滑动控制</p>
           </div>
         </div>
 
@@ -170,10 +165,75 @@
             >
               屏幕锁定：关
             </button>
+            <button
+              id="cheat-toggle-btn"
+              class="ghost-btn cheat-toggle-btn action-btn"
+              type="button"
+              aria-pressed="false"
+            >
+              金手指：关
+            </button>
             <a class="ghost-btn link-btn action-btn" href="customize.html">背景设置</a>
           </div>
+
+          <p id="cheat-run-hint" class="cheat-run-hint hidden">本局为作弊局，不计入最高分</p>
         </article>
       </section>
+
+      <div
+        id="cheat-password-modal"
+        class="cheat-modal hidden"
+        aria-hidden="true"
+        role="dialog"
+        aria-labelledby="cheat-password-title"
+      >
+        <div class="cheat-modal-card">
+          <p class="message-badge">隐藏功能</p>
+          <h2 id="cheat-password-title">输入金手指密码</h2>
+          <p>输入密码后可开启作弊模式，并手动修改棋盘上已有数字块的数值。</p>
+
+          <label class="cheat-input-group" for="cheat-password-input">
+            <span>密码</span>
+            <input
+              id="cheat-password-input"
+              class="cheat-password-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              autocomplete="off"
+              placeholder="请输入 4 位密码"
+            >
+          </label>
+
+          <p id="cheat-password-feedback" class="cheat-feedback hidden" aria-live="polite"></p>
+
+          <div class="cheat-modal-actions">
+            <button id="cheat-password-cancel-btn" class="ghost-btn action-btn" type="button">取消</button>
+            <button id="cheat-password-confirm-btn" class="btn action-btn action-btn-primary" type="button">确认开启</button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        id="cheat-editor-modal"
+        class="cheat-modal hidden"
+        aria-hidden="true"
+        role="dialog"
+        aria-labelledby="cheat-editor-title"
+      >
+        <div class="cheat-modal-card cheat-modal-card-editor">
+          <p class="message-badge">作弊模式</p>
+          <h2 id="cheat-editor-title">修改数字块</h2>
+          <p id="cheat-editor-description">请选择要替换成的新数值。</p>
+
+          <div id="cheat-value-grid" class="cheat-value-grid" aria-label="可选数字列表"></div>
+
+          <div class="cheat-modal-actions">
+            <button id="cheat-editor-cancel-btn" class="ghost-btn action-btn" type="button">取消</button>
+          </div>
+        </div>
+      </div>
 
       <section class="how-to-card" aria-label="玩法说明">
         <h2>如何游戏</h2>

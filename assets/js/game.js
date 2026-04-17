@@ -21,15 +21,26 @@
   const bestScoreCardElement = document.getElementById("best-score-card");
   const bestScoreElement = document.getElementById("best-score");
   const bestLabelElement = document.getElementById("best-label");
-  const modeStatusElement = document.getElementById("mode-status");
   const modeToggleButton = document.getElementById("mode-toggle-btn");
+  const gameModeToggleButton = document.getElementById("game-mode-toggle-btn");
+  const gameModeLabelElement = document.getElementById("game-mode-label");
   const screenLockButton = document.getElementById("screen-lock-btn");
-  const screenLockStatusElement = document.getElementById("screen-lock-status");
+  const cheatToggleButton = document.getElementById("cheat-toggle-btn");
   const restartButton = document.getElementById("restart-btn");
   const overlayRestartButton = document.getElementById("overlay-restart-btn");
   const messageOverlay = document.getElementById("message-overlay");
   const messageTitle = document.getElementById("message-title");
   const messageText = document.getElementById("message-text");
+  const cheatPasswordModal = document.getElementById("cheat-password-modal");
+  const cheatPasswordInput = document.getElementById("cheat-password-input");
+  const cheatPasswordFeedbackElement = document.getElementById("cheat-password-feedback");
+  const cheatPasswordCancelButton = document.getElementById("cheat-password-cancel-btn");
+  const cheatPasswordConfirmButton = document.getElementById("cheat-password-confirm-btn");
+  const cheatEditorModal = document.getElementById("cheat-editor-modal");
+  const cheatEditorDescriptionElement = document.getElementById("cheat-editor-description");
+  const cheatValueGridElement = document.getElementById("cheat-value-grid");
+  const cheatEditorCancelButton = document.getElementById("cheat-editor-cancel-btn");
+  const cheatRunHintElement = document.getElementById("cheat-run-hint");
   const catEyeElements = Array.from(document.querySelectorAll(".cat-eye"));
 
   if (
@@ -41,15 +52,26 @@
     !bestScoreCardElement ||
     !bestScoreElement ||
     !bestLabelElement ||
-    !modeStatusElement ||
     !modeToggleButton ||
+    !gameModeToggleButton ||
+    !gameModeLabelElement ||
     !screenLockButton ||
-    !screenLockStatusElement ||
+    !cheatToggleButton ||
     !restartButton ||
     !overlayRestartButton ||
     !messageOverlay ||
     !messageTitle ||
-    !messageText
+    !messageText ||
+    !cheatPasswordModal ||
+    !cheatPasswordInput ||
+    !cheatPasswordFeedbackElement ||
+    !cheatPasswordCancelButton ||
+    !cheatPasswordConfirmButton ||
+    !cheatEditorModal ||
+    !cheatEditorDescriptionElement ||
+    !cheatValueGridElement ||
+    !cheatEditorCancelButton ||
+    !cheatRunHintElement
   ) {
     return;
   }
@@ -59,8 +81,45 @@
   const scheduleFrame = typeof window.requestAnimationFrame === "function"
     ? window.requestAnimationFrame.bind(window)
     : (callback) => setTimeout(callback, 0);
+  const GAME_MODES = Object.freeze({
+    classic: {
+      key: "classic",
+      label: "普通模式"
+    },
+    chaos: {
+      key: "chaos",
+      label: "混沌模式"
+    }
+  });
+  const CHAOS_SPAWN_TABLE = Object.freeze([
+    { value: 2, weight: 8 },
+    { value: 4, weight: 7 },
+    { value: 8, weight: 6 },
+    { value: 16, weight: 5 },
+    { value: 32, weight: 4 },
+    { value: 64, weight: 4 },
+    { value: 128, weight: 3 },
+    { value: 256, weight: 3 }
+  ]);
+  const CHEAT_PASSWORD = "3166";
+  const CHEAT_VALUE_OPTIONS = Object.freeze([
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    128,
+    256,
+    512,
+    1024,
+    2048,
+    4096,
+    8192
+  ]);
 
   let currentModeKey = "4";
+  let currentGameModeKey = GAME_MODES.classic.key;
   let boardSize = MODES[currentModeKey].size;
   let board = [];
   let tiles = new Map();
@@ -78,6 +137,11 @@
   let isTouchTracking = false;
   let screenLocked = false;
   let catBlinkTimerId = null;
+  let highestReachedTileValue = 4;
+  let cheatModeEnabled = false;
+  let hasUsedCheatInCurrentGame = false;
+  let editingTileId = null;
+  let bestScoreSnapshotAtGameStart = 0;
   let bestScores = {
     "4": loadBestScore("4"),
     "8": loadBestScore("8")
@@ -99,6 +163,39 @@
 
   function getCurrentMode() {
     return MODES[currentModeKey];
+  }
+
+  function getCurrentGameMode() {
+    return GAME_MODES[currentGameModeKey];
+  }
+
+  function getHighestTileValue(tileState = tiles) {
+    let maxValue = 0;
+
+    tileState.forEach((tile) => {
+      if (tile && tile.value > maxValue) {
+        maxValue = tile.value;
+      }
+    });
+
+    return maxValue;
+  }
+
+  function refreshHighestReachedTileValue(tileState = tiles) {
+    highestReachedTileValue = Math.max(4, getHighestTileValue(tileState));
+    return highestReachedTileValue;
+  }
+
+  function getBoardScore(tileState = tiles) {
+    let totalScore = 0;
+
+    tileState.forEach((tile) => {
+      if (tile) {
+        totalScore += tile.value;
+      }
+    });
+
+    return totalScore;
   }
 
   function createEmptyBoard() {
@@ -136,10 +233,177 @@
     boardElement.dataset.size = String(boardSize);
     boardElement.style.setProperty("--board-size", String(boardSize));
     boardElement.setAttribute("aria-label", `${mode.label} 棋盘`);
-    modeStatusElement.textContent = `当前模式：${mode.label}`;
     modeToggleButton.textContent = `当前地图：${mode.shortLabel}（点击切换）`;
     bestLabelElement.textContent = `${mode.shortLabel} 最高分`;
     bestScoreElement.textContent = String(bestScores[currentModeKey] || 0);
+  }
+
+  function updateGameModeUI() {
+    const gameMode = getCurrentGameMode();
+
+    gameModeLabelElement.textContent = gameMode.label;
+    gameModeToggleButton.setAttribute("aria-label", `切换游戏模式，当前${gameMode.label}`);
+  }
+
+  function updateCheatRunHint() {
+    cheatRunHintElement.classList.toggle("hidden", !hasUsedCheatInCurrentGame);
+  }
+
+  function isModalVisible(modalElement) {
+    return Boolean(modalElement) && !modalElement.classList.contains("hidden");
+  }
+
+  function isCheatModalOpen() {
+    return isModalVisible(cheatPasswordModal) || isModalVisible(cheatEditorModal);
+  }
+
+  function setModalVisibility(modalElement, shouldShow) {
+    modalElement.classList.toggle("hidden", !shouldShow);
+    modalElement.setAttribute("aria-hidden", shouldShow ? "false" : "true");
+  }
+
+  function setCheatPasswordFeedback(text = "", isSuccess = false) {
+    cheatPasswordFeedbackElement.textContent = text;
+    cheatPasswordFeedbackElement.classList.toggle("hidden", !text);
+    cheatPasswordFeedbackElement.classList.toggle("is-success", Boolean(text) && isSuccess);
+  }
+
+  function closeCheatPasswordModal() {
+    setModalVisibility(cheatPasswordModal, false);
+    cheatPasswordInput.value = "";
+    setCheatPasswordFeedback("");
+  }
+
+  function closeCheatEditorModal() {
+    setModalVisibility(cheatEditorModal, false);
+    editingTileId = null;
+  }
+
+  function closeCheatModals() {
+    closeCheatPasswordModal();
+    closeCheatEditorModal();
+  }
+
+  function openCheatPasswordModal() {
+    if (cheatModeEnabled) {
+      return;
+    }
+
+    resetTouchTracking();
+    closeCheatEditorModal();
+    setCheatPasswordFeedback("");
+    cheatPasswordInput.value = "";
+    setModalVisibility(cheatPasswordModal, true);
+    window.setTimeout(() => {
+      cheatPasswordInput.focus();
+    }, 0);
+  }
+
+  function updateCheatUI(shouldSync = true) {
+    cheatToggleButton.textContent = cheatModeEnabled ? "金手指：开" : "金手指：关";
+    cheatToggleButton.setAttribute("aria-pressed", cheatModeEnabled ? "true" : "false");
+    boardElement.classList.toggle("board-cheat-enabled", cheatModeEnabled);
+    updateCheatRunHint();
+
+    if (!cheatModeEnabled) {
+      closeCheatEditorModal();
+    }
+
+    if (shouldSync && tileLayerElement && !isAnimating) {
+      syncTileLayer({ playEffects: false });
+    }
+  }
+
+  function setCheatModeEnabled(nextValue) {
+    const nextCheatModeEnabled = Boolean(nextValue);
+
+    if (nextCheatModeEnabled && !hasUsedCheatInCurrentGame) {
+      hasUsedCheatInCurrentGame = true;
+      bestScores[currentModeKey] = bestScoreSnapshotAtGameStart;
+      saveBestScore(currentModeKey, bestScoreSnapshotAtGameStart);
+    }
+
+    cheatModeEnabled = nextCheatModeEnabled;
+
+    if (cheatModeEnabled) {
+      closeCheatPasswordModal();
+    } else {
+      closeCheatModals();
+    }
+
+    updateCheatUI();
+  }
+
+  function confirmCheatPassword() {
+    if (cheatPasswordInput.value.trim() !== CHEAT_PASSWORD) {
+      setCheatPasswordFeedback("密码错误");
+      cheatPasswordInput.focus();
+      cheatPasswordInput.select();
+      return;
+    }
+
+    setCheatModeEnabled(true);
+  }
+
+  function toggleCheatMode() {
+    if (cheatModeEnabled) {
+      setCheatModeEnabled(false);
+      return;
+    }
+
+    openCheatPasswordModal();
+  }
+
+  function buildCheatValueGrid() {
+    cheatValueGridElement.innerHTML = "";
+
+    CHEAT_VALUE_OPTIONS.forEach((value) => {
+      const buttonElement = document.createElement("button");
+      buttonElement.className = "cheat-value-btn action-btn";
+      buttonElement.type = "button";
+      buttonElement.dataset.value = String(value);
+      buttonElement.textContent = String(value);
+      cheatValueGridElement.appendChild(buttonElement);
+    });
+  }
+
+  function openCheatEditor(tileId) {
+    const tile = tiles.get(tileId);
+
+    if (!cheatModeEnabled || !tile || isAnimating || gameOver) {
+      return;
+    }
+
+    editingTileId = tileId;
+    cheatEditorDescriptionElement.textContent = `当前数字块为 ${tile.value}，请选择要替换成的新数值。`;
+    setModalVisibility(cheatEditorModal, true);
+    window.setTimeout(() => {
+      const firstButton = cheatValueGridElement.querySelector("button");
+
+      if (firstButton instanceof HTMLElement) {
+        firstButton.focus();
+      }
+    }, 0);
+  }
+
+  function applyCheatValue(nextValue) {
+    const tile = editingTileId === null ? null : tiles.get(editingTileId);
+
+    if (!cheatModeEnabled || !tile || !CHEAT_VALUE_OPTIONS.includes(nextValue)) {
+      closeCheatEditorModal();
+      return;
+    }
+
+    tile.value = nextValue;
+    tile.isNew = false;
+    tile.justMerged = false;
+    score = getBoardScore();
+    refreshHighestReachedTileValue();
+    updateGameModeUI();
+    closeCheatEditorModal();
+    pulseCard(scoreCardElement);
+    updateScoreUI();
+    syncTileLayer({ playEffects: false });
   }
 
   function buildBoardScaffold() {
@@ -172,7 +436,7 @@
   function updateBestScore() {
     const previousBestScore = bestScores[currentModeKey] || 0;
 
-    if (score > previousBestScore) {
+    if (!hasUsedCheatInCurrentGame && score > previousBestScore) {
       bestScores[currentModeKey] = score;
       saveBestScore(currentModeKey, score);
       pulseCard(bestScoreCardElement);
@@ -207,6 +471,35 @@
     return emptyCells;
   }
 
+  function getChaosSpawnPool() {
+    const unlockedMaxValue = Math.min(256, Math.max(4, highestReachedTileValue));
+
+    return CHAOS_SPAWN_TABLE.filter((entry) => entry.value <= unlockedMaxValue);
+  }
+
+  function getSpawnValue() {
+    if (currentGameModeKey === GAME_MODES.chaos.key) {
+      const spawnPool = getChaosSpawnPool();
+      const totalWeight = spawnPool.reduce(
+        (weightSum, entry) => weightSum + entry.weight,
+        0
+      );
+      let randomWeight = Math.random() * totalWeight;
+
+      for (const entry of spawnPool) {
+        randomWeight -= entry.weight;
+
+        if (randomWeight < 0) {
+          return entry.value;
+        }
+      }
+
+      return spawnPool[spawnPool.length - 1].value;
+    }
+
+    return Math.random() < 0.9 ? 2 : 4;
+  }
+
   function addRandomTileToState(boardState, tileState) {
     const emptyCells = getEmptyCells(boardState);
 
@@ -215,7 +508,7 @@
     }
 
     const target = emptyCells[Math.floor(Math.random() * emptyCells.length)];
-    const tile = createTile(Math.random() < 0.9 ? 2 : 4, target.row, target.col);
+    const tile = createTile(getSpawnValue(), target.row, target.col);
     tile.isNew = true;
     boardState[target.row][target.col] = tile.id;
     tileState.set(tile.id, tile);
@@ -233,10 +526,16 @@
     nextTileId = 0;
     score = 0;
     gameOver = false;
+    cheatModeEnabled = false;
+    hasUsedCheatInCurrentGame = false;
+    bestScoreSnapshotAtGameStart = bestScores[currentModeKey] || 0;
     hideMessage();
 
     addRandomTileToState(board, tiles);
     addRandomTileToState(board, tiles);
+    refreshHighestReachedTileValue();
+    updateGameModeUI();
+    updateCheatUI(false);
     updateScoreUI();
     syncTileLayer({ playEffects: false });
   }
@@ -382,6 +681,11 @@
       }
     }
 
+    tileElement.dataset.tileId = String(tile.id);
+    tileElement.setAttribute("aria-label", cheatModeEnabled ? `${tile.value}，点击可修改` : `${tile.value}`);
+    tileElement.setAttribute("role", cheatModeEnabled ? "button" : "presentation");
+    tileElement.tabIndex = cheatModeEnabled ? 0 : -1;
+    tileElement.title = cheatModeEnabled ? `点击将 ${tile.value} 修改成其他数值` : "";
     applyCustomTileBackground(tileElement, tile.value);
     applyTilePosition(tileElement, tile.row, tile.col, metrics);
   }
@@ -560,12 +864,14 @@
   function finalizeMove(movePlan) {
     board = movePlan.nextBoard;
     tiles = movePlan.nextTiles;
+    refreshHighestReachedTileValue();
+    updateGameModeUI();
     addRandomTileToState(board, tiles);
     syncTileLayer({ playEffects: true });
 
     if (!canMove()) {
       gameOver = true;
-      showMessage("游戏结束", `本局得分：${score}，点击按钮重新开始。`);
+      showMessage("游戏结束", getGameOverMessage());
     }
   }
 
@@ -608,9 +914,6 @@
   function updateScreenLockUI() {
     screenLockButton.textContent = screenLocked ? "屏幕锁定：开" : "屏幕锁定：关";
     screenLockButton.setAttribute("aria-pressed", screenLocked ? "true" : "false");
-    screenLockStatusElement.textContent = screenLocked
-      ? "已开启全屏滑动控制，当前在页面任意位置滑动都会优先控制游戏"
-      : "当前仅棋盘区域支持滑动控制";
     bodyElement.classList.toggle("screen-locked", screenLocked);
   }
 
@@ -622,6 +925,12 @@
 
   function toggleScreenLock() {
     setScreenLockState(!screenLocked);
+  }
+
+  function getGameOverMessage() {
+    return hasUsedCheatInCurrentGame
+      ? `本局得分：${score}。本局为作弊局，不计入最高分。`
+      : `本局得分：${score}，点击按钮重新开始。`;
   }
 
   function handleMove(direction) {
@@ -638,7 +947,7 @@
     if (!movePlan.moved) {
       if (!canMove()) {
         gameOver = true;
-        showMessage("游戏结束", `本局得分：${score}，点击按钮重新开始。`);
+        showMessage("游戏结束", getGameOverMessage());
       }
 
       return;
@@ -650,11 +959,18 @@
   }
 
   function canAcceptMoveInput() {
-    return !gameOver && !isAnimating && messageOverlay.classList.contains("hidden");
+    return !gameOver && !isAnimating && messageOverlay.classList.contains("hidden") && !isCheatModalOpen();
   }
 
   function toggleMode() {
     currentModeKey = currentModeKey === "4" ? "8" : "4";
+    startGame();
+  }
+
+  function toggleGameMode() {
+    currentGameModeKey = currentGameModeKey === GAME_MODES.classic.key
+      ? GAME_MODES.chaos.key
+      : GAME_MODES.classic.key;
     startGame();
   }
 
@@ -711,6 +1027,17 @@
     touchStartY = 0;
   }
 
+  function shouldIgnoreKeyboardGameInput(event) {
+    const eventTarget = event.target;
+
+    if (isCheatModalOpen()) {
+      return true;
+    }
+
+    return eventTarget instanceof Element
+      && eventTarget.closest("input, textarea, select, button") !== null;
+  }
+
   function blinkCatEyes() {
     if (catEyeElements.length === 0) {
       return;
@@ -735,6 +1062,22 @@
   }
 
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isCheatModalOpen()) {
+      event.preventDefault();
+      closeCheatModals();
+      return;
+    }
+
+    if (event.key === "Enter" && isModalVisible(cheatPasswordModal)) {
+      event.preventDefault();
+      confirmCheatPassword();
+      return;
+    }
+
+    if (shouldIgnoreKeyboardGameInput(event)) {
+      return;
+    }
+
     const keyMap = {
       ArrowLeft: "left",
       ArrowRight: "right",
@@ -781,10 +1124,95 @@
   }, { passive: true });
 
   boardElement.addEventListener("touchcancel", resetTouchTracking);
+  boardElement.addEventListener("click", (event) => {
+    if (!cheatModeEnabled || isCheatModalOpen()) {
+      return;
+    }
+
+    const eventTarget = event.target;
+
+    if (!(eventTarget instanceof Element)) {
+      return;
+    }
+
+    const tileElement = eventTarget.closest(".tile");
+
+    if (!(tileElement instanceof HTMLElement)) {
+      return;
+    }
+
+    const tileId = Number(tileElement.dataset.tileId);
+
+    if (!Number.isInteger(tileId) || !tiles.has(tileId)) {
+      return;
+    }
+
+    openCheatEditor(tileId);
+  });
+  boardElement.addEventListener("keydown", (event) => {
+    if (!cheatModeEnabled || isCheatModalOpen()) {
+      return;
+    }
+
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    const eventTarget = event.target;
+
+    if (!(eventTarget instanceof HTMLElement) || !eventTarget.classList.contains("tile")) {
+      return;
+    }
+
+    const tileId = Number(eventTarget.dataset.tileId);
+
+    if (!Number.isInteger(tileId) || !tiles.has(tileId)) {
+      return;
+    }
+
+    event.preventDefault();
+    openCheatEditor(tileId);
+  });
   modeToggleButton.addEventListener("click", toggleMode);
+  gameModeToggleButton.addEventListener("click", toggleGameMode);
   screenLockButton.addEventListener("click", toggleScreenLock);
+  cheatToggleButton.addEventListener("click", toggleCheatMode);
   restartButton.addEventListener("click", startGame);
   overlayRestartButton.addEventListener("click", startGame);
+  cheatPasswordCancelButton.addEventListener("click", closeCheatPasswordModal);
+  cheatPasswordConfirmButton.addEventListener("click", confirmCheatPassword);
+  cheatEditorCancelButton.addEventListener("click", closeCheatEditorModal);
+  cheatPasswordModal.addEventListener("click", (event) => {
+    if (event.target === cheatPasswordModal) {
+      closeCheatPasswordModal();
+    }
+  });
+  cheatEditorModal.addEventListener("click", (event) => {
+    if (event.target === cheatEditorModal) {
+      closeCheatEditorModal();
+    }
+  });
+  cheatValueGridElement.addEventListener("click", (event) => {
+    const eventTarget = event.target;
+
+    if (!(eventTarget instanceof HTMLElement)) {
+      return;
+    }
+
+    const valueButton = eventTarget.closest("button");
+
+    if (!(valueButton instanceof HTMLButtonElement)) {
+      return;
+    }
+
+    const nextValue = Number(valueButton.dataset.value);
+
+    if (!Number.isInteger(nextValue)) {
+      return;
+    }
+
+    applyCheatValue(nextValue);
+  });
 
   document.addEventListener("touchstart", (event) => {
     if (!screenLocked) {
@@ -838,8 +1266,11 @@
     refreshStoredData();
   });
 
+  buildCheatValueGrid();
+  updateCheatUI(false);
   updateScreenLockUI();
   updateModeUI();
+  updateGameModeUI();
   startGame();
   scheduleNextCatBlink();
 })();
